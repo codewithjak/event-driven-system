@@ -1,4 +1,4 @@
- __pycache__/
- .venv/
- .env
- *.zip
+__pycache__/
+.venv/
+.env
+*.zip
