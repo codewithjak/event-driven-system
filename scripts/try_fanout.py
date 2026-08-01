@@ -4,6 +4,8 @@ from moto import mock_aws
 from orderflow.envelope import OrderPlacedEnvelope
 from orderflow.events import OrderPlaced
 from orderflow.publisher import publish
+from orderflow.envelope import envelope_adapter
+
 
 
 @mock_aws
@@ -29,8 +31,17 @@ def main():
 
     messages = sqs.receive_message(QueueUrl=queue_url, MaxNumberOfMessages=1,  
     MessageAttributeNames=["All"])["Messages"]
-    print("--- what actually arrived ---")
-    print(messages[0]["Body"])
+
+    env = envelope_adapter.validate_json(messages[0]["Body"])
+    print("parsed: ", type(env).__name__)
+    print("amount: ", env.payload.amount_cents)
+
+    sqs.delete_message(
+    QueueUrl=queue_url,
+    ReceiptHandle=messages[0]["ReceiptHandle"],
+    )
+    print("deleted")
+
 
 
 main()
