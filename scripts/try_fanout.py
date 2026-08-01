@@ -57,7 +57,7 @@ def main():
 
     envelope = OrderPlacedEnvelope(
         correlation_id="req-1",
-        payload=OrderPlaced(order_id="o1", customer_id="c1", amount_cents=2500),
+        payload=OrderPlaced(order_id="o1", customer_id="c1", amount_cents=50_000),
     )
     publish(envelope, topic_arn, client=sns)
     publish(envelope, topic_arn, client=sns)

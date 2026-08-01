@@ -1,7 +1,7 @@
 from uuid import uuid4
 
-from orderflow.envelope import envelope_adapter, PaymentAuthorizedEnvelope
-from orderflow.events import PaymentAuthorized
+from orderflow.envelope import envelope_adapter, PaymentAuthorizedEnvelope, PaymentFailedEnvelope
+from orderflow.events import PaymentAuthorized, PaymentFailed
 from orderflow.idempotency import already_processed
 from orderflow.publisher import publish
 
@@ -13,22 +13,37 @@ def handle(env, dynamodb, sns, topic_arn):
         print(f"skipping duplicate {env.event_id}")
         return
 
-    print(f"authorizing {env.payload.amount_cents} cents for {env.payload.order_id}")
+    payment_id = str(uuid4())
 
+    if env.payload.amount_cents > 10_000:
+        print(f"DECLINED {env.payload.amount_cents} cents for {env.payload.order_id}")
+        publish(
+            PaymentFailedEnvelope(
+                correlation_id=env.correlation_id,
+                payload=PaymentFailed(
+                    payment_id=payment_id,
+                    order_id=env.payload.order_id,
+                    amount_cents=env.payload.amount_cents,
+                    reason="insufficient_funds",
+                ),
+            ),
+            topic_arn,
+            client=sns,
+        )
+        return
+
+    print(f"authorizing {env.payload.amount_cents} cents for {env.payload.order_id}")
     publish(
         PaymentAuthorizedEnvelope(
             correlation_id=env.correlation_id,
             payload=PaymentAuthorized(
-                payment_id=str(uuid4()),
+                payment_id=payment_id,
                 order_id=env.payload.order_id,
                 amount_cents=env.payload.amount_cents,
             ),
         ),
-        topic_arn,
-        client=sns,
     )
     print("published payment.authorized")
-
 
 
 def poll_once(sqs, queue_url, dynamodb, sns, topic_arn):
