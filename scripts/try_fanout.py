@@ -13,6 +13,14 @@ def main():
     sns = boto3.client("sns", region_name="eu-west-1")
     sqs = boto3.client("sqs", region_name="eu-west-1")
 
+    dynamodb = boto3.client("dynamodb", region_name="eu-west-1")
+    dynamodb.create_table(
+        TableName="processed-events",
+        KeySchema=[{"AttributeName": "event_id", "KeyType": "HASH"}],
+        AttributeDefinitions=[{"AttributeName": "event_id", "AttributeType": "S"}],
+        BillingMode="PAY_PER_REQUEST",
+    )
+
     topic_arn = sns.create_topic(Name="orderflow-events")["TopicArn"]
     queue_url = sqs.create_queue(QueueName="payments-q")["QueueUrl"]
     queue_arn = sqs.get_queue_attributes(
@@ -34,6 +42,7 @@ def main():
         payload=OrderPlaced(order_id="o1", customer_id="c1", amount_cents=2500),
     )
     publish(envelope, topic_arn, client=sns)
+    publish(envelope, topic_arn, client=sns)
     publish(
         OrderCancelledEnvelope(
             correlation_id="req-1",
@@ -51,7 +60,7 @@ def main():
     )["Attributes"]["ApproximateNumberOfMessages"]
     print("messages in queue:", depth)
 
-    poll_once(sqs, queue_url)
+    poll_once(sqs, queue_url, dynamodb)
 
 main()
 

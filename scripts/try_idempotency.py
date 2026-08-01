@@ -44,4 +44,13 @@ def main():
             print(f"delivery {attempt}: CHARGING {envelope.payload.amount_cents} cents")
 
 
+   dynamodb = boto3.client("dynamodb", region_name="eu-west-1")
+   dynamodb.create_table(
+       TableName="processed-events",
+       KeySchema=[{"AttributeName": "event_id", "KeyType": "HASH"}],
+       AttributeDefinitions=[{"AttributeName": "event_id", "AttributeType": "S"}],
+       BillingMode="PAY_PER_REQUEST",
+   )
+
+
 main()
