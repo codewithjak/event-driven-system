@@ -60,7 +60,7 @@ def main():
     )["Attributes"]["ApproximateNumberOfMessages"]
     print("messages in queue:", depth)
 
-    poll_once(sqs, queue_url, dynamodb)
+    poll_once(sqs, queue_url, dynamodb, sns, topic_arn)
 
 main()
 
