@@ -5,6 +5,7 @@ from orderflow.envelope import OrderPlacedEnvelope
 from orderflow.events import OrderPlaced
 from orderflow.publisher import publish
 from orderflow.envelope import envelope_adapter
+from orderflow.consumers.payments import poll_once
 
 
 
@@ -29,20 +30,7 @@ def main():
     )
     publish(envelope, topic_arn, client=sns)
 
-    messages = sqs.receive_message(QueueUrl=queue_url, MaxNumberOfMessages=1,  
-    MessageAttributeNames=["All"])["Messages"]
-
-    env = envelope_adapter.validate_json(messages[0]["Body"])
-    print("parsed: ", type(env).__name__)
-    print("amount: ", env.payload.amount_cents)
-
-    sqs.delete_message(
-    QueueUrl=queue_url,
-    ReceiptHandle=messages[0]["ReceiptHandle"],
-    )
-    print("deleted")
-
-
+    poll_once(sqs, queue_url)
 
 main()
 
