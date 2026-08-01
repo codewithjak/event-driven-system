@@ -7,6 +7,8 @@ from orderflow.events import OrderPlaced, OrderCancelled
 from orderflow.publisher import publish
 from orderflow.envelope import envelope_adapter
 from orderflow.consumers.payments import poll_once
+from orderflow.consumers import inventory
+
 
 @mock_aws
 def main():
@@ -37,6 +39,22 @@ def main():
         },
     )
 
+    inventory_url = sqs.create_queue(QueueName="inventory-q")["QueueUrl"]
+    inventory_arn = sqs.get_queue_attributes(
+        QueueUrl=inventory_url, AttributeNames=["QueueArn"]
+    )["Attributes"]["QueueArn"]
+
+    sns.subscribe(
+        TopicArn=topic_arn,
+        Protocol="sqs",
+        Endpoint=inventory_arn,
+        Attributes={
+            "RawMessageDelivery": "true",
+            "FilterPolicy": json.dumps({"event_type": ["payment.authorized"]}),
+        },
+    )
+
+
     envelope = OrderPlacedEnvelope(
         correlation_id="req-1",
         payload=OrderPlaced(order_id="o1", customer_id="c1", amount_cents=2500),
@@ -61,6 +79,7 @@ def main():
     print("messages in queue:", depth)
 
     poll_once(sqs, queue_url, dynamodb, sns, topic_arn)
+    inventory.poll_once(sqs, inventory_url)
 
 main()
 
