@@ -1,13 +1,12 @@
 import boto3
 from moto import mock_aws
+import json
 
-from orderflow.envelope import OrderPlacedEnvelope
-from orderflow.events import OrderPlaced
+from orderflow.envelope import OrderPlacedEnvelope, OrderCancelledEnvelope
+from orderflow.events import OrderPlaced, OrderCancelled
 from orderflow.publisher import publish
 from orderflow.envelope import envelope_adapter
 from orderflow.consumers.payments import poll_once
-
-
 
 @mock_aws
 def main():
@@ -20,8 +19,14 @@ def main():
         QueueUrl=queue_url, AttributeNames=["QueueArn"]
     )["Attributes"]["QueueArn"]
 
-    sns.subscribe(TopicArn=topic_arn, Protocol="sqs", Endpoint=queue_arn,  
-    Attributes={"RawMessageDelivery": "true"},
+    sns.subscribe(
+        TopicArn=topic_arn,
+        Protocol="sqs",
+        Endpoint=queue_arn,
+        Attributes={
+            "RawMessageDelivery": "true",
+            "FilterPolicy": json.dumps({"event_type": ["order.placed"]}),
+        },
     )
 
     envelope = OrderPlacedEnvelope(
@@ -29,6 +34,22 @@ def main():
         payload=OrderPlaced(order_id="o1", customer_id="c1", amount_cents=2500),
     )
     publish(envelope, topic_arn, client=sns)
+    publish(
+        OrderCancelledEnvelope(
+            correlation_id="req-1",
+            payload=OrderCancelled(
+                order_id="o1", customer_id="c1", inventory_id="i1",
+                payment_id="p1", reason="out of stock",
+            ),
+        ),
+        topic_arn,
+        client=sns,
+    )
+
+    depth = sqs.get_queue_attributes(
+        QueueUrl=queue_url, AttributeNames=["ApproximateNumberOfMessages"]
+    )["Attributes"]["ApproximateNumberOfMessages"]
+    print("messages in queue:", depth)
 
     poll_once(sqs, queue_url)
 
