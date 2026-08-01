@@ -25,6 +25,7 @@ def handle(env, dynamodb, sns, topic_arn):
                     order_id=env.payload.order_id,
                     amount_cents=env.payload.amount_cents,
                     reason="insufficient_funds",
+                    customer_id=env.payload.customer_id,
                 ),
             ),
             topic_arn,
@@ -40,6 +41,7 @@ def handle(env, dynamodb, sns, topic_arn):
                 payment_id=payment_id,
                 order_id=env.payload.order_id,
                 amount_cents=env.payload.amount_cents,
+                customer_id=env.payload.customer_id,
             ),
         ),
     )

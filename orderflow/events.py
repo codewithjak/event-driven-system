@@ -9,12 +9,14 @@ class PaymentAuthorized(BaseModel):
     payment_id: str
     order_id: str
     amount_cents: int
+    customer_id: str
 
 class PaymentFailed(BaseModel):
     payment_id: str
     order_id: str
     amount_cents: int
     reason: str
+    customer_id: str
 
 class InventoryReserved(BaseModel):
     order_id: str
@@ -37,7 +39,7 @@ class OrderConfirmed(BaseModel):
 class OrderCancelled(BaseModel):
     order_id: str
     customer_id: str
-    inventory_id: str
+    inventory_id: str | None = None
     payment_id: str
     reason: str
 

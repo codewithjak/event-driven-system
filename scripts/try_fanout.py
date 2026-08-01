@@ -8,6 +8,9 @@ from orderflow.publisher import publish
 from orderflow.envelope import envelope_adapter
 from orderflow.consumers.payments import poll_once
 from orderflow.consumers import inventory
+from orderflow.consumers import orders
+
+
 
 
 @mock_aws
@@ -43,6 +46,21 @@ def main():
     inventory_arn = sqs.get_queue_attributes(
         QueueUrl=inventory_url, AttributeNames=["QueueArn"]
     )["Attributes"]["QueueArn"]
+
+    orders_url = sqs.create_queue(QueueName="orders-q")["QueueUrl"]
+    orders_arn = sqs.get_queue_attributes(
+        QueueUrl=orders_url, AttributeNames=["QueueArn"]
+    )["Attributes"]["QueueArn"]
+
+    sns.subscribe(
+        TopicArn=topic_arn,
+        Protocol="sqs",
+        Endpoint=orders_arn,
+        Attributes={
+            "RawMessageDelivery": "true",
+            "FilterPolicy": json.dumps({"event_type": ["payment.failed"]}),
+        },
+    )
 
     sns.subscribe(
         TopicArn=topic_arn,
@@ -80,6 +98,7 @@ def main():
 
     poll_once(sqs, queue_url, dynamodb, sns, topic_arn)
     inventory.poll_once(sqs, inventory_url)
+    orders.poll_once(sqs, orders_url, sns, topic_arn)
 
 main()
 
