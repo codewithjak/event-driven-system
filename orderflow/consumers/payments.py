@@ -44,6 +44,8 @@ def handle(env, dynamodb, sns, topic_arn):
                 customer_id=env.payload.customer_id,
             ),
         ),
+        topic_arn,
+        client=sns,
     )
     print("published payment.authorized")
 
